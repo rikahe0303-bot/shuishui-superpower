@@ -1,0 +1,19 @@
+import React,{useEffect,useState} from 'react';
+import {asset} from '../config';
+export function PersonalGallery({photos=false}){
+ const [data,setData]=useState(null),[category,setCategory]=useState(photos?'真人照片':''),[selected,setSelected]=useState(null),[error,setError]=useState('');
+ useEffect(()=>{const c=new AbortController();fetch(asset('data/personal-gallery.json'),{signal:c.signal}).then(r=>{if(!r.ok)throw Error('照片目录尚未就绪');return r.json()}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[]);
+ useEffect(()=>{if(!selected)return;const key=e=>{if(e.key==='Escape')setSelected(null)};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[selected]);
+ const all=data?.[photos?'photos':'works']||[],rows=all.filter(x=>!photos||!category||x.category===category),categories=[...new Set(all.map(x=>x.category))];
+ return <div className="page personal-page"><header className="page-head"><div><p className="eyebrow">{photos?'MY PHOTOS':'MY PORTFOLIO'}</p><h1>{photos?'我的美照':'我的作品集'}</h1><p className="page-sub">{photos?'把喜欢的自己，好好收藏。点开照片即可放大。':'作品预览框架 · 不包含真实作品'}</p></div></header>
+ {photos&&<div className="skill-categories" role="group" aria-label="美照分类"><button className={!category?'active':''} onClick={()=>setCategory('')}>全部</button>{categories.map(c=><button key={c} className={c===category?'active':''} onClick={()=>setCategory(c)}>{c}<small>{all.filter(x=>x.category===c).length}</small></button>)}</div>}
+ {error&&<p role="alert">{error}</p>}<p className="quiet">{rows.length} {photos?'张照片与形象':'件作品'} · 本地收藏</p><div className={`personal-grid ${photos?'photo-grid':''}`}>{rows.map((x,i)=><button className="personal-card glass" key={x.id} onClick={()=>setSelected(x)} aria-label={'查看'+(photos?'美照 '+(i+1):x.title)}><img src={asset(x.thumbnail)} alt={photos?'我的美照 '+(i+1):x.title} loading={i<6?'eager':'lazy'}/><span>{photos?x.category+' · '+String(i+1).padStart(2,'0'):x.title}<small>{photos?'点击放大':x.kind==='video'?'播放视频':x.kind==='website'?'查看网页':'查看封面'}</small></span></button>)}</div>
+ {selected&&<div className="personal-lightbox" role="dialog" aria-modal="true" aria-label={photos?'美照大图':selected.title} onClick={()=>setSelected(null)}><button className="pill lightbox-close" autoFocus onClick={()=>setSelected(null)}>关闭</button><div className="personal-viewer" onClick={e=>e.stopPropagation()}>{selected.kind==='video'?<video src={asset(selected.src)} poster={asset(selected.thumbnail)} controls playsInline preload="metadata"/>:<img src={asset(selected.src)} alt={photos?'我的美照':selected.title}/>}<p>{photos?selected.category:selected.title}{selected.url&&<a href={selected.url} target="_blank" rel="noreferrer">打开网页</a>}</p></div></div>}
+ </div>;
+}
+
+export function PersonalPreview({item,onClose}){
+ const [large,setLarge]=useState(false);
+ useEffect(()=>{if(!large)return;const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();setLarge(false)}};window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true)},[large]);
+ return <section className="document-reader personal-preview glass"><header><h2>{item.category||item.title}</h2><button className="pill" onClick={onClose}>关闭预览</button></header><button className="personal-preview-image" onClick={()=>setLarge(true)} aria-label="放大图片"><img src={asset(item.src)} alt={item.category||item.title}/></button><p>点击图片放大查看</p>{item.url&&<a className="pill" href={item.url} target="_blank" rel="noreferrer">打开网页作品</a>}{large&&<div className="personal-lightbox" role="dialog" aria-modal="true" aria-label="图片大图" onClick={()=>setLarge(false)}><button autoFocus className="pill lightbox-close" onClick={()=>setLarge(false)}>关闭大图</button><div className="personal-viewer"><img src={asset(item.src)} alt={item.category||item.title}/></div></div>}</section>
+}

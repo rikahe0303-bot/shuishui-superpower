@@ -1,0 +1,28 @@
+{
+  "name": "shuishui-superpower",
+  "version": "0.2.0",
+  "description": "水水的超级外挂：暗色粉蓝微光、五只动态水母、线状分支与爱心鼠标互动的公开框架",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify": "node scripts/verify-public.mjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rikahe0303-bot/shuishui-superpower.git"
+  }
+}

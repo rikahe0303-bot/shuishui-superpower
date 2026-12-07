@@ -1,0 +1,1 @@
+{"photos": [{"id": "demo-photo", "title": "照片占位", "category": "演示占位", "src": "data/photo.svg", "thumbnail": "data/photo.svg"}], "works": [{"id": "demo-work", "title": "作品占位示例", "kind": "image", "src": "data/work.svg", "thumbnail": "data/work.svg"}]}
