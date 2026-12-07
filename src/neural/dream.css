@@ -164,3 +164,23 @@ html, body { background: #13172b; }
 .click-heart{position:absolute;pointer-events:none;opacity:0;animation:heartLift .72s ease-out both;filter:drop-shadow(0 1px 1px #11172555);transform-origin:center}
 @keyframes heartLift{0%{opacity:0;transform:translate(-50%,-30%) scale(.65)}15%{opacity:.95;transform:translate(-50%,-65%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--heart-dx)),-40px) scale(.65)}}
 @media(prefers-reduced-motion:reduce){.click-heart{animation:heartStill .25s ease-out both}@keyframes heartStill{0%,65%{opacity:.9;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}}
+
+/* 阅读面板占满看板内容区；不触发系统窗口全屏。 */
+.neural .analysis-wrap,.neural .analysis-wrap:has(.document-reader),.neural .catalog-document{position:fixed;inset:84px 24px 20px;width:auto;height:auto;max-width:none;z-index:65;animation:readerReveal .2s ease-out both}
+.neural .document-reader.glass,.neural .analysis-wrap>.analysis{background:#171d2b;border-color:#cbb7d43d;box-shadow:0 18px 65px #03060c99,0 0 0 100vmax #0609138c;backdrop-filter:none}
+.neural .document-reader{padding:28px 34px;height:100%;min-height:0;overscroll-behavior:contain;scroll-padding-top:180px}
+.document-toolbar{position:sticky;top:-28px;background:#171d2b;z-index:4;padding-top:22px;margin-top:-22px}
+.document-toolbar>header,.personal-preview>header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.neural .document-reader h2{font-size:28px;line-height:1.45;margin:0 0 18px}
+.neural .document-actions{position:static;top:auto;background:transparent;padding:0 0 18px;gap:12px}
+.neural .document-actions .pill{font-size:16px;padding:11px 18px}
+.neural .document-reader .document-body,.neural .document-reader .catalog-markdown{font-size:19px;line-height:1.85;margin-top:24px;color:#e4dfeb}
+.neural .document-body h1{font-size:30px}.neural .document-body h2{font-size:26px}.neural .document-body h3{font-size:22px}
+.neural .document-body table{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;font-size:18px;line-height:1.8;scrollbar-width:thin}
+.neural .document-body th,.neural .document-body td{min-width:120px;max-width:440px;padding:12px 16px;vertical-align:top;word-break:normal;overflow-wrap:anywhere}
+.neural .document-body th{font-weight:600;background:#222a3a}.neural .document-body td a{display:inline;overflow-wrap:anywhere}
+.neural .document-editor{font-family:inherit;font-size:19px;line-height:1.85;min-height:calc(100vh - 290px);padding:20px}
+.neural .document-message{font-size:14px}.neural .document-related{font-size:17px}.personal-preview-image img{max-height:calc(100vh - 255px)}
+@keyframes readerReveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.neural .analysis-wrap,.neural .analysis-wrap:has(.document-reader),.neural .catalog-document{inset:72px 8px 80px}.neural .document-reader{padding:18px}.document-toolbar{top:-18px}.neural .document-reader h2{font-size:23px}.neural .document-reader .document-body,.neural .document-reader .catalog-markdown,.neural .document-editor{font-size:17px}.neural .document-body table{font-size:17px}.neural .document-actions .pill{font-size:14px;padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){.neural .analysis-wrap,.neural .catalog-document{animation:none}}

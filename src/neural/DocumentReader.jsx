@@ -45,12 +45,12 @@ export function DocumentReader({recordId,record,records,onNavigate,onClose}){
  const title=file&&item&&file!==recordFile(item)?file.split('/').pop():item?.title||'本地文件';
  const markdown=useMemo(()=>rendered(body),[body]);const code=file&&!file.endsWith('.md');
  return <section className="document-reader glass" aria-label="文件预览与编辑">
-  <header><div><p className="eyebrow">{editing?'编辑本地文件':'文件预览'}</p><h2>{title}</h2></div>{onClose&&<button className="icon-btn" aria-label="关闭文件预览" onClick={()=>{if(confirmLeave())onClose();}}>×</button>}</header>
+  <div className="document-toolbar"><header><div><p className="eyebrow">{editing?'编辑本地文件':'文件预览'}</p><h2>{title}</h2></div>{onClose&&<button className="icon-btn" aria-label="关闭文件预览" onClick={()=>{if(confirmLeave())onClose();}}>×</button>}</header>
   <div className="document-actions">
    {!editing?<button className="pill primary" disabled={loading} onClick={()=>{if(native){setEditing(true);setDraft(body);setMessage('');}else{setConnectionAttempt(x=>x+1);setMessage('正在重新连接本地文件…');}}}>编辑文件</button>:<><button className="pill primary" disabled={saving} onClick={save}>{saving?'保存中…':'保存修改'}</button><button className="pill" disabled={saving} onClick={()=>{if(draft===body||window.confirm('放弃这次修改吗？')){setEditing(false);setDraft(body);}}}>取消编辑</button></>}
    {file&&<button className="pill" onClick={()=>requestDocument('open',{file}).catch(e=>setMessage(e.message))}>在笔记页打开</button>}
    {item&&file!==recordFile(item)&&<button className="pill" onClick={()=>openFile(recordFile(item))}>返回说明</button>}
-  </div>
+  </div></div>
   {message&&<p className="document-message" role="status">{message}{!native&&window.parent!==window&&<button className="pill" onClick={()=>setConnectionAttempt(x=>x+1)}>重新连接</button>}</p>}
   {loading&&<p className="quiet">正在连接本地文件…</p>}{editing?<textarea className="document-editor" aria-label="编辑本地正文" value={draft} onChange={e=>setDraft(e.target.value)}/>:<div className="document-body catalog-markdown">{code?<pre>{body}</pre>:!body.trim()?<p className="quiet">这份文件暂时没有文字正文</p>:<ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{img:()=>null,a:({href,children})=><a href={href||'#'} onClick={e=>{e.preventDefault();follow(href);}}>{children}</a>}}>{markdown}</ReactMarkdown>}</div>}
   {!!related.length&&<details className="document-related"><summary>配套文件 · {related.length} 个</summary>{related.map(r=><button key={r.file} onClick={()=>openFile(r.file)}>{r.file.split('/').slice(-2).join('/')}</button>)}</details>}
