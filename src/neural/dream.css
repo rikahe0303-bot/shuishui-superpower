@@ -184,3 +184,21 @@ html, body { background: #13172b; }
 @keyframes readerReveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.neural .analysis-wrap,.neural .analysis-wrap:has(.document-reader),.neural .catalog-document{inset:72px 8px 80px}.neural .document-reader{padding:18px}.document-toolbar{top:-18px}.neural .document-reader h2{font-size:23px}.neural .document-reader .document-body,.neural .document-reader .catalog-markdown,.neural .document-editor{font-size:17px}.neural .document-body table{font-size:17px}.neural .document-actions .pill{font-size:14px;padding:9px 12px}}
 @media(prefers-reduced-motion:reduce){.neural .analysis-wrap,.neural .catalog-document{animation:none}}
+
+/* 2026-12-08 极简纯展示主页：去掉小字、隐藏右侧栏、水母卡片点击展开、底部搜索收起为小图标 */
+.neural .topbar nav button{padding:8px 16px;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center}
+.neural .topbar .brand-text{display:inline-flex;align-items:baseline;gap:4px}
+.neural.page-home .home-stage{min-height:100vh;height:100vh}
+.neural .hub-copy{top:102px}
+.neural .jelly-label.hub-minimal{min-width:0;padding:6px 14px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(28,24,44,.76);border:1px solid rgba(215,191,214,.28);box-shadow:0 4px 14px rgba(5,8,15,.35);pointer-events:none;transition:opacity .24s ease}
+.neural .jelly-label.hub-minimal .jl-name{font-size:13px;font-weight:500;letter-spacing:.04em;color:#f4eef8}
+.neural .jelly-label.side{grid-template-areas:"icon count" "name name";padding:8px 12px;min-width:118px}
+.neural .dock.dock-collapsed{width:auto;bottom:24px;animation:none}
+.neural .dock-trigger{width:44px;height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#e6ddf0;background:rgba(36,30,54,.84);border:1px solid rgba(215,191,214,.32);box-shadow:0 6px 20px rgba(4,6,14,.42);transition:background .2s,border-color .2s,transform .2s}
+.neural .dock-trigger:hover{background:rgba(52,42,74,.92);border-color:rgba(238,210,236,.58);color:#fff;transform:translateY(-2px)}
+.neural .dock.dock-expanded{width:min(520px,calc(100vw - 32px));bottom:24px;animation:none}
+.neural .dock.dock-expanded .dock-panel{padding:10px 12px;border-radius:16px}
+.neural .dock-search-row{display:flex;align-items:center;gap:8px}
+.neural .dock-search-row .ask{flex:1;min-width:0}
+.neural .dock-close-btn{width:38px;height:38px;flex-shrink:0;border-radius:999px;border:1px solid rgba(215,191,214,.25);background:rgba(255,255,255,.05);color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .18s,color .18s}
+.neural .dock-close-btn:hover{background:rgba(255,255,255,.14);color:#fff}

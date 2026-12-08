@@ -150,6 +150,7 @@ function Scene({graph, items, onModule, onItem, live, sel}) {
   const vids = useRef({});
   const vidRef = (id, part) => el => { (vids.current[id] ||= {})[part] = el; };
   const summaries = useMemo(() => Object.fromEntries(MODULES.map(m => [m.id, moduleSummary(graph, m)])), [graph]);
+  const [hoveredMod, setHoveredMod] = useState(null);
 
   useLayoutEffect(() => { live.current.itemState = items.map(() => null); live.current.fanStart = performance.now(); }, [items, live]);
 
@@ -202,9 +203,11 @@ function Scene({graph, items, onModule, onItem, live, sel}) {
           const hub = L.stage === 'hub', narrow = L.size.w < 760;
           // 侧列时标签放在水母右边缘之外再空 10px，触须不压标签
           const lx = hub ? x - lw / 2 : narrow ? x - lw / 2 : x + s * .5 + 10;
-          const ly = hub ? y + s * .36 : narrow ? y + s * .36 : y - lh / 2;
+          const ly = hub ? y + s * .38 : narrow ? y + s * .36 : y - lh / 2;
           lab.style.transform = `translate3d(${lx}px,${ly}px,0)`;
-          lab.style.opacity = clamp(narrow && !hub && m.id !== L.mod ? 0 : lo, 0, 1);
+          // 主页展示态默认隐藏水母卡片，悬停对应水母时仅淡现极简模块名；点击进入模块后正常显示侧标
+          const hubVisible = L.hoverMod === m.id ? 1 : 0;
+          lab.style.opacity = hub ? hubVisible : clamp(narrow && m.id !== L.mod ? 0 : lo, 0, 1);
           j.label = {x: lx, y: ly, w: lw, h: lh};
         }
         // 光球 → 水母：神经丝与往返脉冲
@@ -313,21 +316,24 @@ function Scene({graph, items, onModule, onItem, live, sel}) {
     {MODULES.map(m => {
       const sum = summaries[m.id], active = live.current.mod === m.id;
       return <React.Fragment key={m.id}>
-        <button className={`jelly ${active ? 'active' : ''}`} ref={el => { jellyRefs.current[m.id] = el; }} onClick={() => onModule(m.id)}
-          onPointerEnter={() => { live.current.hover = m.kind; }} onPointerLeave={() => { live.current.hover = null; }}
-          aria-label={`${m.title} ${m.en}，${sum.count} 条`}>
+        <button className={`jelly ${active ? 'active' : ''}`} ref={el => { jellyRefs.current[m.id] = el; }} onClick={() => { live.current.hoverMod = null; setHoveredMod(null); onModule(m.id); }}
+          onPointerEnter={() => { live.current.hover = m.kind; live.current.hoverMod = m.id; setHoveredMod(m.id); }}
+          onPointerLeave={() => { live.current.hover = null; live.current.hoverMod = null; setHoveredMod(null); }}
+          aria-label={`${m.title}，${sum.count} 条`}>
           <div className="jelly-inner" ref={el => { innerRefs.current[m.id] = el; }} style={{filter: MOD_STYLE[m.id].filter}}>
             <video className="vsrc" ref={vidRef(m.id, 'video')} src={T.media.jelly} poster={T.media.jellyPoster} muted loop playsInline autoPlay preload="auto"
               onLoadedMetadata={e => { e.currentTarget.currentTime = (MODULES.indexOf(m) * 1.37) % 6; }}/>
             <canvas className="vid" ref={vidRef(m.id, 'canvas')}/>
           </div>
         </button>
-        <button className={`jelly-label ${active ? 'active' : ''} ${hub ? 'below' : 'side'}`} ref={el => { labelRefs.current[m.id] = el; }} onClick={() => onModule(m.id)} tabIndex={-1}
-          onPointerEnter={() => { live.current.hover = m.kind; }} onPointerLeave={() => { live.current.hover = null; }} style={{'--mod': MOD_STYLE[m.id].color}}>
-          <span className="jl-icon"><Icon name={m.icon} size={14}/></span>
-          <span className="jl-count">{sum.count}</span>
-          <span className="jl-name">{m.title}<em>{m.en}</em></span>
-          <span className="jl-sub">{sum.sub[0]} {sum.sub[1]} <em>{sum.sub[2]}</em></span>
+        <button className={`jelly-label ${active ? 'active' : ''} ${hub ? 'below hub-minimal' : 'side'} ${hoveredMod === m.id ? 'is-hovered' : ''}`} ref={el => { labelRefs.current[m.id] = el; }} onClick={() => onModule(m.id)} tabIndex={-1}
+          onPointerEnter={() => { live.current.hover = m.kind; live.current.hoverMod = m.id; setHoveredMod(m.id); }}
+          onPointerLeave={() => { live.current.hover = null; live.current.hoverMod = null; setHoveredMod(null); }} style={{'--mod': MOD_STYLE[m.id].color}}>
+          {hub ? <span className="jl-name">{m.title}</span> : <>
+            <span className="jl-icon"><Icon name={m.icon} size={14}/></span>
+            <span className="jl-count">{sum.count}</span>
+            <span className="jl-name">{m.title}</span>
+          </>}
         </button>
       </React.Fragment>;
     })}
@@ -337,7 +343,7 @@ function Scene({graph, items, onModule, onItem, live, sel}) {
         <span className="fi-dot"/>
         <span className="fi-body">
           <span className="fi-title">{n.short || n.title}</span>
-          <span className="fi-meta">{meta.map(([k, en, v], j) => <span key={j} className={k === '↔' ? 'mutual' : ''}>{k}{en && <em>{en}</em>} {v !== '' && <b>{v}</b>}</span>)}</span>
+          <span className="fi-meta">{meta.map(([k, _en, v], j) => <span key={j} className={k === '↔' ? 'mutual' : ''}>{k} {v !== '' && <b>{v}</b>}</span>)}</span>
         </span>
       </button>;
     })}
@@ -345,9 +351,10 @@ function Scene({graph, items, onModule, onItem, live, sel}) {
 }
 
 function Dock({graph, onGo}) {
-  const s = useMemo(() => stats(graph), [graph]);
+  const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [cards, setCards] = useState(null);
+  const inputRef = useRef(null);
   const typing = useRef(null);
   const ask = text => { if (text.trim()) setCards({q: text, list: askGraph(graph, text)}); };
   const typeAsk = text => {
@@ -357,25 +364,40 @@ function Dock({graph, onGo}) {
     typing.current = setInterval(() => { i++; setQ(text.slice(0, i)); if (i >= text.length) { clearInterval(typing.current); setTimeout(() => ask(text), 220); } }, 45);
   };
   useEffect(() => () => clearInterval(typing.current), []);
-  const kpis = [['内容节点', 'Notes', s.content], ['连接', 'Links', s.links], ['双向共振', 'Mutual', s.mutual], ['未创建', 'Unresolved', s.ghosts]];
-  return <div className="dock">
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 60);
+    const onKey = e => { if (e.key === 'Escape' && open) { setOpen(false); setCards(null); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  if (!open) {
+    return <div className="dock dock-collapsed">
+      <button className="dock-trigger glass" onClick={() => setOpen(true)} aria-label="打开搜索" title="搜索图谱与资料">
+        <Icon name="search" size={18}/>
+      </button>
+    </div>;
+  }
+
+  return <div className="dock dock-expanded">
     {cards && <section className="ask-results glass" aria-live="polite">
-      <header><span><Icon name="spark" size={14}/>图谱分析 <em>Graph analysis</em></span><small>本地规则检索 · Local rules, no AI</small><button className="icon-btn" aria-label="关闭分析" onClick={() => setCards(null)}><Icon name="close" size={14}/></button></header>
+      <header><span><Icon name="spark" size={14}/>检索结果</span><button className="icon-btn" aria-label="关闭结果" onClick={() => setCards(null)}><Icon name="close" size={14}/></button></header>
       <div className="ask-cards">{cards.list.map((c, i) => <article key={i} className={`ask-card tone-${c.tone}`} style={{animationDelay: i * 90 + 'ms'}}>
-        <h4>{c.title} <em>{c.en}</em></h4>
+        <h4>{c.title}</h4>
         <p>{c.text}</p>
-        {c.items?.length > 0 && <div className="chip-row">{c.items.slice(0, 8).map((id, k) => <button key={id} className="chip" style={{'--kc': KINDS[graph.index.get(id)?.kind]?.color}} onClick={() => onGo(id)}>{c.names[k]}{c.meta?.[k] && <small>{c.meta[k]}</small>}</button>)}</div>}
-        {c.pairs && <div className="pair-list">{c.pairs.map(([a, b, why], k) => <button key={k} onClick={() => onGo(a)}><span>{graph.index.get(a)?.short}</span><i>⇄</i><span>{graph.index.get(b)?.short}</span><small>{why}</small></button>)}</div>}
+        {c.items?.length > 0 && <div className="chip-row">{c.items.slice(0, 8).map((id, k) => <button key={id} className="chip" style={{'--kc': KINDS[graph.index.get(id)?.kind]?.color}} onClick={() => { setOpen(false); onGo(id); }}>{c.names[k]}{c.meta?.[k] && <small>{c.meta[k]}</small>}</button>)}</div>}
+        {c.pairs && <div className="pair-list">{c.pairs.map(([a, b, why], k) => <button key={k} onClick={() => { setOpen(false); onGo(a); }}><span>{graph.index.get(a)?.short}</span><i>⇄</i><span>{graph.index.get(b)?.short}</span><small>{why}</small></button>)}</div>}
       </article>)}</div>
     </section>}
     <div className="dock-panel glass">
-      <div className="dock-kpis">{kpis.map(([k, en, v]) => <div key={k}><span>{k} <em>{en}</em></span><strong>{v}</strong></div>)}</div>
-      <form className="ask" onSubmit={e => { e.preventDefault(); ask(q); }}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="问问你的创作图谱… Ask your graph" aria-label="向图谱提问"/>
-        <button className="send" aria-label="提交问题"><Icon name="send" size={16}/></button>
-      </form>
+      <div className="dock-search-row">
+        <form className="ask" onSubmit={e => { e.preventDefault(); ask(q); }}>
+          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} placeholder="搜索笔记、资源或关键词…" aria-label="搜索图谱"/>
+          <button type="submit" className="send" aria-label="开始搜索"><Icon name="send" size={16}/></button>
+        </form>
+        <button type="button" className="dock-close-btn" aria-label="收起搜索" title="收起搜索" onClick={() => { setOpen(false); setCards(null); }}><Icon name="close" size={15}/></button>
+      </div>
       <div className="dock-chips">
-        <span className="me"><Icon name="agent" size={13}/>我的图谱 <em>My graph</em></span>
         {['双向连接有哪些？', '最核心的内容', '下一篇写什么', '未创建的笔记'].map(x => <button key={x} onClick={() => typeAsk(x)}>{x}</button>)}
       </div>
     </div>
@@ -467,35 +489,20 @@ export function Home({graph:baseGraph, visualGraph = baseGraph, layout, focus, s
     <Scene graph={graph} items={stage === 'hub' ? [] : items} sel={sel} live={live} onModule={id => setFocus({mod:id,sel:null})} onItem={id => setFocus({mod, sel: id})}/>
 
     <div className="hub-copy" aria-hidden={stage !== 'hub'}>
-      <p className="eyebrow">{CONFIG.brand.name} · {CONFIG.brand.sub} <span>{CONFIG.brand.tagline}</span></p>
       <h1>让每一条链接，<br/>双向生长。</h1>
-      <p className="hub-en">Every link grows both ways.</p>
-      <p className="hub-meta">{snapshot.privateImport && <span>共收录 {snapshot.totalNotes} 篇笔记 · 星图预览 {snapshot.graphPreview} 篇<br/></span>}{MODULES.length} 个模块 <em>modules</em> · {s.content} 条内容 <em>notes</em> · {s.links} 条连接 <em>links</em></p>
-      <p className="hub-hint">点击水母，展开模块 · <em>Tap a jellyfish to expand</em></p>
     </div>
 
     {stage !== 'hub' && <nav className="crumbs" aria-label="图谱路径">
       <button className="crumb-back" onClick={() => setFocus(sel ? {mod, sel: null} : {mod: null, sel: null})} aria-label="返回上一层"><Icon name="back" size={16}/></button>
-      <button onClick={() => setFocus({mod: null, sel: null})}>创作空间 <em>Core</em></button>
+      <button onClick={() => setFocus({mod: null, sel: null})}>工作台</button>
       <span>/</span>
-      <button onClick={() => setFocus({mod, sel: null})} style={{color: MOD_STYLE[mod].color}}>{m.title} <em>{m.en}</em></button>
+      <button onClick={() => setFocus({mod, sel: null})} style={{color: MOD_STYLE[mod].color}}>{m.title}</button>
       {node && <><span>/</span><b>{node.short || node.title}</b></>}
     </nav>}
 
-    <div className="stage-tools glass" role="toolbar" aria-label="动画控制">
-      <button onClick={replay} title="重播开场 Replay"><Icon name="replay" size={15}/><span>重播 <em>Replay</em></span></button>
-      <button onClick={() => setPaused(!paused)} title={paused ? '继续 Resume' : '暂停 Pause'} aria-pressed={paused}><Icon name={paused ? 'play' : 'pause'} size={15}/><span>{paused ? '继续' : '暂停'} <em>{paused ? 'Resume' : 'Pause'}</em></span></button>
-      <button onClick={onAbout} title="关于图谱 About"><Icon name="info" size={15}/><span>数据来源 <em>Sources</em></span></button>
-    </div>
-
-    {stage === 'hub' && <div className="legend glass" aria-label="图例">
-      <h3>模块概览 <em>Modules</em></h3>
-      {MODULES.map(entry => <div key={entry.id}><i style={{'--kc': MOD_STYLE[entry.id].color}}/>{entry.title} <em>{entry.en}</em><b>{moduleSummary(graph,entry).count}</b></div>)}
-      <div className="legend-lines"><span><i className="ln mutual"/>双向 <em>Mutual</em></span><span><i className="ln one"/>单向 <em>One-way</em></span></div>
-    </div>}
     {stage === 'hub' && <Dock graph={graph} onGo={go}/>}
     {fanError&&<p className="document-message">{fanError}</p>}
-    {stage === 'module' && <div className="module-hint"><button className="pill" disabled={!activePage} onClick={()=>setFanPage(activePage-1)}>上一页</button><span> {activePage+1} / {Math.max(1,Math.ceil(allItems.length/12))} · 点击分支查看内容 </span><button className="pill" disabled={(activePage+1)*12>=allItems.length} onClick={()=>setFanPage(activePage+1)}>下一页</button></div>}
+    {stage === 'module' && <div className="module-hint"><button className="pill" disabled={!activePage} onClick={()=>setFanPage(activePage-1)}>上一页</button><span> {activePage+1} / {Math.max(1,Math.ceil(allItems.length/12))} </span><button className="pill" disabled={(activePage+1)*12>=allItems.length} onClick={()=>setFanPage(activePage+1)}>下一页</button></div>}
 
     {node && <aside className="analysis-wrap" key={sel}>
       {node.personal ? <PersonalPreview item={node.personal} onClose={()=>setFocus({mod,sel:null})}/> : node.resource ? (node.resource.recordId ? <DocumentReader recordId={node.resource.recordId} onClose={()=>setFocus({mod,sel:null})}/> : <section className="document-reader glass"><header><h2>{node.title}</h2><button className="pill" onClick={()=>setFocus({mod,sel:null})}>关闭</button></header><p>{node.resource.category}</p><p>{node.resource.status}</p><a className="pill" href={node.resource.url} target="_blank" rel="noreferrer">打开网址</a></section>) : snapshot.privateImport && node.kind==='note' ? <DocumentReader recordId={node.id.replace(/^note:/,'')} onClose={()=>setFocus({mod,sel:null})}/> : <Analysis graph={graph} node={node} module={m} onGo={go} onAction={onAction} onClose={() => setFocus({mod, sel: null})}/>}

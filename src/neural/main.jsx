@@ -147,20 +147,17 @@ function App() {
     <header className="topbar">
       <a className="brand" href={asset('')} onClick={e => { e.preventDefault(); setPage('home'); setFocus({mod: null, sel: null}); }}>
         <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 28" width="18" height="21"><path fill={T.logo[0]} d="m14 1 8 7-2 12-7 7-10-5L1 12 8 4Z"/><path fill={T.logo[1]} d="m14 1-3 10 2 16 7-7 2-12Z"/><path fill={T.logo[2]} d="m14 1-3 10 11-3Z"/><path fill={T.logo[3]} d="m1 12 10-1 2 16-10-5Z"/></svg></span>
-        <span className="brand-text">{CONFIG.brand.name} <b>/ {CONFIG.brand.sub}</b><small>{CONFIG.brand.tagline} · {CONFIG.brand.taglineEn}</small></span>
+        <span className="brand-text">{CONFIG.brand.name} <b>/ {CONFIG.brand.sub}</b></span>
       </a>
-      <nav aria-label="主导航">{navs.map(([id, zh, en]) => <button key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}>{zh}<em>{en}</em></button>)}</nav>
+      <nav aria-label="主导航">{navs.map(([id, zh]) => <button key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}>{zh}</button>)}</nav>
       <div className="top-actions">
-        <button className="pill primary" onClick={() => newDraft()}><Icon name="plus" size={14}/>新建草稿 <em>New</em></button>
+        <button className="pill primary" onClick={() => newDraft()}><Icon name="plus" size={14}/>新建草稿</button>
         <button className="avatar" onClick={() => setModal('about')} aria-label={`${snapshot.account}，查看账号与数据来源`}><img src={asset(CONFIG.avatar)} alt=""/></button>
       </div>
     </header>
 
     <main>
-      {page === 'home' && <>
-        <Home graph={graph} visualGraph={visualGraph} layout={layout} focus={focus} setFocus={setFocus} onAction={onAction} onAbout={() => setModal('about')} reduced={reduced}/>
-        {snapshot.privateImport ? <section className="archive-summary"><div className="glass"><p className="eyebrow">YOUR COLLECTION <span>你的资料</span></p><h2>水水的超级外挂 · 知识文库</h2><p className="quiet">已收录 {snapshot.totalNotes} 篇文档及 {snapshot.totalFiles - snapshot.totalNotes} 份其他资料。首页星图展示 {snapshot.graphPreview} 篇代表资料，完整正文在「全部资料」。</p><div className="archive-counts">{snapshot.archiveCounts.map(v=><span key={v.name}>{v.name}<strong>{v.notes} 篇</strong></span>)}</div><button className="pill primary" onClick={()=>setPage('catalog')}>打开全部资料 <em>Open archive</em></button></div></section> : <Snapshot goal={goal} onGoal={() => { setGoalInput(String(goal)); setModal('goal'); }} ideas={ideas} drafts={drafts} onIdea={editIdea} onDraft={id => { setActive(id); setPage('drafts'); }} onLibrary={id => { if (typeof id === 'string') setLibSel(id); setPage('library'); }}/>}
-      </>}
+      {page === 'home' && <Home graph={graph} visualGraph={visualGraph} layout={layout} focus={focus} setFocus={setFocus} onAction={onAction} onAbout={() => setModal('about')} reduced={reduced}/>}
       {page === 'catalog' && <Catalog key="knowledge"/>}
       {page === 'resources' && <Resources/>}
       {page === 'skills' && <Catalog key="skills" skills/>}
@@ -170,10 +167,10 @@ function App() {
       {page === 'ideas' && <Ideas graph={graph} ideas={ideas} onEdit={editIdea} onGraph={openInGraph} onNew={() => editIdea({id: Math.max(0, ...ideas.map(i => i.id)) + 1, title: '', platform: '小红书', priority: '中', status: '待写', note: ''})}/>}
     </main>
 
-    <footer className="site-foot">
-      <button onClick={() => setModal('about')}><Icon name="info" size={13}/>{snapshot.privateImport ? '公开框架演示 · 不含个人资料' : '当前为虚构示例数据'} <em>{snapshot.privateImport ? 'Local collection' : 'Sample data'}</em></button>
-      <span>{CONFIG.footer.zh}<em>{CONFIG.footer.en}</em></span>
-    </footer>
+    {page !== 'home' && <footer className="site-foot">
+      <button onClick={() => setModal('about')}><Icon name="info" size={13}/>{snapshot.privateImport ? '公开框架演示 · 不含个人资料' : '示例数据'}</button>
+      <span>{CONFIG.footer.zh}</span>
+    </footer>}
 
     <HeartPointer/>
     {toast && <div className="toast glass" role="status"><Icon name="check" size={15}/>{toast}</div>}
